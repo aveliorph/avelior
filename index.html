@@ -1667,6 +1667,14 @@ a.workspace-more-option { position: relative; box-sizing: border-box; line-heigh
 
 #saveAppearanceBtn { width: 100%; margin-top: 8px; min-height: 52px; }
 #appearanceStatus { margin-top: 12px; font-size: 13px; color: var(--gold); }
+.dl-card{margin-top:22px;padding:18px;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(255,255,255,.03)}
+.dl-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dl-head h3{margin:0;font-size:16px}.dl-card p{margin:6px 0 0;font-size:13px;opacity:.7;line-height:1.45}
+.dl-switch{position:relative;width:48px;height:28px;flex:none;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:#111;padding:0;min-height:0;cursor:pointer}
+.dl-switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#777;transition:transform .2s,background .2s}
+.dl-switch[aria-checked="true"]{background:#fff}.dl-switch[aria-checked="true"]::after{transform:translateX(20px);background:#000}
+#dlTarget{width:100%;margin-top:14px;min-height:48px;border-radius:12px;background:#0b0b0b;color:#fff;border:1px solid rgba(255,255,255,.2);padding:0 12px;font-size:16px}
+#dlSaveBtn{width:100%;margin-top:12px;min-height:48px}#dlStatus{margin-top:10px;font-size:13px}
 
 /* ---------- Card onboarding ---------- */
 #cardOnboarding {
@@ -2426,6 +2434,95 @@ html, body { max-width:100%; overflow-x:clip; touch-action:pan-x pan-y; }
 @media(max-width:640px) { #analyticsPanel .av-mini { grid-template-columns:repeat(2,minmax(0,1fr)); } #analyticsPanel .analytics-stats h3 { font-size:32px; } }
 @media(prefers-reduced-motion:reduce) { #analyticsPanel.loading .av-spin { animation:none; } }
 
+
+/* AVELIOR profile polish: scoped to the public profile only. */
+#publicProfile .profile-identity {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0;
+  min-width: 0;
+}
+#publicProfile .profile-identity .profile-name {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 36px;
+  letter-spacing: 0;
+}
+#publicProfile .identity-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  box-shadow: none;
+  transition: transform 160ms var(--ease);
+}
+#publicProfile .identity-badge-mark {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+#publicProfile .identity-badge svg { width: 14px; height: 14px; fill: currentColor; }
+#publicProfile .identity-badge:hover { transform: translateY(-1px); }
+#publicProfile .identity-badge:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+#publicProfile .identity-tooltip {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: 11px/1.5 var(--sans);
+  letter-spacing: 0;
+  pointer-events: none;
+}
+#publicProfile .identity-tooltip[hidden] { display: none; }
+#publicProfile > :is(.profile-brand, .profile-avatar, .profile-identity, #publicHeadline, #publicBio, #publicActions, #publicFavoriteSong, #publicLinks) {
+  animation: avProfileReveal 550ms var(--ease) both;
+}
+#publicProfile > .profile-avatar { animation-delay: 40ms; }
+#publicProfile > .profile-identity { animation-delay: 90ms; }
+#publicProfile > #publicHeadline { animation-delay: 130ms; }
+#publicProfile > #publicBio { animation-delay: 170ms; }
+#publicProfile > #publicActions { animation-delay: 210ms; }
+#publicProfile > #publicFavoriteSong { animation-delay: 250ms; }
+#publicProfile > #publicLinks { animation-delay: 290ms; }
+#publicProfile :is(.public-action, #publicLinks a, .fav-acoustic-pill):active,
+#publicProfile .identity-badge:active { transform: scale(0.98); }
+@keyframes avProfileReveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 480px) {
+  #publicProfile .profile-identity .profile-name { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #publicProfile, #publicProfile > :is(.profile-brand, .profile-avatar, .profile-identity, #publicHeadline, #publicBio, #publicActions, #publicFavoriteSong, #publicLinks) { animation: none; }
+  #publicProfile :is(.identity-badge, .public-action, #publicLinks a, .fav-acoustic-pill) { transition: none; }
+  #publicProfile :is(.identity-badge, .public-action, #publicLinks a, .fav-acoustic-pill):is(:hover, :active) { transform: none; }
+}
+
 </style>
 </head>
 
@@ -3024,6 +3121,17 @@ html, body { max-width:100%; overflow-x:clip; touch-action:pan-x pan-y; }
     </button>
 
     <p id="appearanceStatus" role="status"></p>
+
+    <div class="dl-card" id="directLinkCard">
+      <div class="dl-head">
+        <h3>Direct-to-Link</h3>
+        <button type="button" id="dlToggle" class="dl-switch" role="switch" aria-checked="false" aria-label="Direct-to-Link"></button>
+      </div>
+      <p>When on, tapping your card or scanning your QR opens one link instead of your profile. Add <b>?preview=1</b> to your profile link to still see your profile.</p>
+      <select id="dlTarget" aria-label="Direct-to-Link target"><option value="">Choose a link…</option></select>
+      <button type="button" id="dlSaveBtn">Save Direct-to-Link</button>
+      <p id="dlStatus" role="status"></p>
+    </div>
   </div>
 </section>
 
@@ -3050,7 +3158,9 @@ html, body { max-width:100%; overflow-x:clip; touch-action:pan-x pan-y; }
         <div class="brand profile-brand">A V E L I O R</div>
       <img id="publicAvatar" alt="Profile picture"
         class="profile-avatar hidden">
-      <h1 id="publicName" class="profile-name"></h1>
+      <div class="profile-identity">
+        <h1 id="publicName" class="profile-name"></h1>
+              </div>
       <h2 id="publicHeadline"></h2>
       <p id="publicBio"></p>
       <div id="publicActions" class="public-actions">
@@ -4273,6 +4383,8 @@ $("customLinksEditor").replaceChildren();
 
   selectAppearance(data?.profile_design?.background || "black");
   fillPaymentEditor(data?.profile_design?.payments);
+  avDirectLinkSaved = data?.profile_design?.direct_link || null;
+  avFillDirectLink();
 
   $("phone").value = contacts?.phone || "";
   $("contactEmail").value = contacts?.contact_email || "";
@@ -4735,6 +4847,20 @@ try {
     lockScreen.innerHTML = "<h1>AVELIOR</h1><h2>Card Temporarily Locked</h2><p>This card has been frozen by the owner.</p>";
     document.body.appendChild(lockScreen);
     return;
+  }
+  const dl = data.profile_design?.direct_link;
+  if (dl?.enabled && dl.url && !["1","true"].includes(qs.get("preview") || "") && loadedFromNetwork) {
+    let safe = null;
+    try { const u = new URL(dl.url); if (u.protocol === "https:" || u.protocol === "http:") safe = u.href; } catch {}
+    let ownerId = null;
+    try { ownerId = (await client.auth.getSession()).data?.session?.user?.id || null; } catch {}
+    if (safe && ownerId !== data.id) {
+      document.body.style.visibility = "hidden";
+      currentPublicProfile = { username: data.username, data };
+      await Promise.race([trackAnalyticsEvent(data.username, "link_click", dl.name || "Direct link", safe), new Promise(r => setTimeout(r, 900))]);
+      location.replace(safe);
+      return;
+    }
   }
   if (tappedCard) {
     try {
@@ -5965,6 +6091,49 @@ function checkLinkRow(row) {
   hint.hidden = !invalid;
 }
 
+let avDirectLinkSaved = null;
+function avFillDirectLink() {
+  const sel = $("dlTarget"), tog = $("dlToggle");
+  if (!sel || !tog) return;
+  const keep = sel.value || avDirectLinkSaved?.url || "";
+  sel.replaceChildren(new Option("Choose a link…", ""));
+  document.querySelectorAll("#customLinksEditor .custom-link-row").forEach(row => {
+    const n = row.querySelector(".custom-link-name")?.value.trim();
+    const u = row.querySelector(".custom-link-url")?.value.trim();
+    if (u) sel.add(new Option(n || u, u));
+  });
+  if (keep && ![...sel.options].some(o => o.value === keep)) sel.add(new Option(avDirectLinkSaved?.name || keep, keep));
+  sel.value = keep;
+  tog.setAttribute("aria-checked", avDirectLinkSaved?.enabled ? "true" : "false");
+}
+document.addEventListener("DOMContentLoaded", () => {
+  $("dlTarget")?.addEventListener("focus", avFillDirectLink);
+  $("dlToggle")?.addEventListener("click", e => {
+    const t = e.currentTarget; t.setAttribute("aria-checked", t.getAttribute("aria-checked") === "true" ? "false" : "true");
+  });
+  $("dlSaveBtn")?.addEventListener("click", async () => {
+    const btn = $("dlSaveBtn"), st = $("dlStatus"), sel = $("dlTarget");
+    const enabled = $("dlToggle").getAttribute("aria-checked") === "true";
+    let url = sel.value;
+    if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
+    if (enabled && !url) { notify("Choose a link first.", "error"); return; }
+    btn.disabled = true; st.textContent = "Saving…";
+    try {
+      const { data: { user } } = await client.auth.getUser();
+      if (!user) throw new Error("Please log in again.");
+      const { data: row, error: rErr } = await client.from("profiles").select("profile_design").eq("id", user.id).maybeSingle();
+      if (rErr) throw rErr;
+      const direct_link = { enabled, url, name: sel.selectedOptions[0]?.text || "" };
+      const { error } = await client.from("profiles").update({ profile_design: { ...(row?.profile_design || {}), direct_link } }).eq("id", user.id);
+      if (error) throw error;
+      avDirectLinkSaved = direct_link;
+      st.textContent = enabled ? "Direct-to-Link is ON." : "Direct-to-Link is OFF.";
+      notify(enabled ? "Visitors will now go straight to your link." : "Visitors will see your full profile.", "success");
+    } catch (err) { st.textContent = ""; notify(err.message || "Could not save.", "error"); }
+    finally { btn.disabled = false; }
+  });
+});
+
 function addCustomLink(name = "", url = "", focus = false) {
   const editor = $("customLinksEditor");
 
@@ -6409,6 +6578,32 @@ for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
 document.addEventListener("touchmove", event => {
   if (event.touches.length > 1) event.preventDefault();
 }, {passive:false});
+</script>
+<script>
+// Decorative AVELIOR identity mark; it does not assert identity verification.
+(() => {
+  const badge = document.getElementById("aveliorIdentityBadge");
+  const tooltip = document.getElementById("aveliorIdentityTooltip");
+  if (!badge || !tooltip) return;
+  let timer;
+  const hide = () => {
+    clearTimeout(timer);
+    tooltip.hidden = true;
+    badge.setAttribute("aria-expanded", "false");
+  };
+  const show = () => {
+    clearTimeout(timer);
+    tooltip.hidden = false;
+    badge.setAttribute("aria-expanded", "true");
+  };
+  badge.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") show(); });
+  badge.addEventListener("pointerleave", hide);
+  badge.addEventListener("focus", show);
+  badge.addEventListener("blur", hide);
+  badge.addEventListener("click", () => { show(); timer = setTimeout(hide, 2000); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape") hide(); });
+  document.addEventListener("pointerdown", event => { if (!badge.contains(event.target)) hide(); });
+})();
 </script>
 </body>
 </html>
