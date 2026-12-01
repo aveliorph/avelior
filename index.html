@@ -4385,6 +4385,7 @@ $("customLinksEditor").replaceChildren();
   fillPaymentEditor(data?.profile_design?.payments);
   avDirectLinkSaved = data?.profile_design?.direct_link || null;
   avFillDirectLink();
+  $("dlToggle")?.setAttribute("aria-checked", avDirectLinkSaved?.enabled ? "true" : "false");
 
   $("phone").value = contacts?.phone || "";
   $("contactEmail").value = contacts?.contact_email || "";
@@ -6104,12 +6105,11 @@ function avFillDirectLink() {
   });
   if (keep && ![...sel.options].some(o => o.value === keep)) sel.add(new Option(avDirectLinkSaved?.name || keep, keep));
   sel.value = keep;
-  tog.setAttribute("aria-checked", avDirectLinkSaved?.enabled ? "true" : "false");
 }
 document.addEventListener("DOMContentLoaded", () => {
   $("dlTarget")?.addEventListener("focus", avFillDirectLink);
   $("dlToggle")?.addEventListener("click", e => {
-    const t = e.currentTarget; t.setAttribute("aria-checked", t.getAttribute("aria-checked") === "true" ? "false" : "true");
+    const t = e.currentTarget; const on = t.getAttribute("aria-checked") !== "true"; t.setAttribute("aria-checked", on ? "true" : "false"); if (!on) $("dlSaveBtn")?.click();
   });
   $("dlSaveBtn")?.addEventListener("click", async () => {
     const btn = $("dlSaveBtn"), st = $("dlStatus"), sel = $("dlTarget");
