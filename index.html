@@ -1670,9 +1670,51 @@ a.workspace-more-option { position: relative; box-sizing: border-box; line-heigh
 .dl-card{margin-top:22px;padding:18px;border:1px solid rgba(255,255,255,.14);border-radius:18px;background:rgba(255,255,255,.03)}
 .dl-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .dl-head h3{margin:0;font-size:16px}.dl-card p{margin:6px 0 0;font-size:13px;opacity:.7;line-height:1.45}
-.dl-switch{position:relative;width:48px;height:28px;flex:none;border-radius:99px;border:1px solid rgba(255,255,255,.3);background:#111;padding:0;min-height:0;cursor:pointer}
-.dl-switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#777;transition:transform .2s,background .2s}
-.dl-switch[aria-checked="true"]{background:#fff}.dl-switch[aria-checked="true"]::after{transform:translateX(20px);background:#000}
+.dl-switch {
+  position: relative;
+  display: inline-block;
+  width: 50px;
+  height: 28px;
+  flex: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+}
+.dl-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+.dl-slider {
+  position: absolute;
+  inset: 0;
+  background-color: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 99px;
+  transition: background-color 0.25s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.25s ease;
+}
+.dl-slider::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #777;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease;
+  pointer-events: none;
+}
+.dl-switch input:checked + .dl-slider {
+  background-color: #ffffff;
+  border-color: #ffffff;
+}
+.dl-switch input:checked + .dl-slider::after {
+  transform: translateX(22px);
+  background-color: #000000;
+}
 #dlTarget{width:100%;margin-top:14px;min-height:48px;border-radius:12px;background:#0b0b0b;color:#fff;border:1px solid rgba(255,255,255,.2);padding:0 12px;font-size:16px}
 #dlSaveBtn{width:100%;margin-top:12px;min-height:48px}#dlStatus{margin-top:10px;font-size:13px}
 
@@ -3125,7 +3167,10 @@ html, body { max-width:100%; overflow-x:clip; touch-action:pan-x pan-y; }
     <div class="dl-card" id="directLinkCard">
       <div class="dl-head">
         <h3>Direct-to-Link</h3>
-        <button type="button" id="dlToggle" class="dl-switch" role="switch" aria-checked="false" aria-label="Direct-to-Link"></button>
+        <label class="dl-switch" for="dlToggle" aria-label="Direct-to-Link">
+          <input type="checkbox" id="dlToggle">
+          <span class="dl-slider"></span>
+        </label>
       </div>
       <p>When on, tapping your card or scanning your QR opens one link instead of your profile. Add <b>?preview=1</b> to your profile link to still see your profile.</p>
       <select id="dlTarget" aria-label="Direct-to-Link target"><option value="">Choose a link…</option></select>
@@ -4385,7 +4430,7 @@ $("customLinksEditor").replaceChildren();
   fillPaymentEditor(data?.profile_design?.payments);
   avDirectLinkSaved = data?.profile_design?.direct_link || null;
   avFillDirectLink();
-  $("dlToggle")?.setAttribute("aria-checked", avDirectLinkSaved?.enabled ? "true" : "false");
+  if ($("dlToggle")) $("dlToggle").checked = !!avDirectLinkSaved?.enabled;
 
   $("phone").value = contacts?.phone || "";
   $("contactEmail").value = contacts?.contact_email || "";
@@ -6106,33 +6151,59 @@ function avFillDirectLink() {
   if (keep && ![...sel.options].some(o => o.value === keep)) sel.add(new Option(avDirectLinkSaved?.name || keep, keep));
   sel.value = keep;
 }
-document.addEventListener("DOMContentLoaded", () => {
-  $("dlTarget")?.addEventListener("focus", avFillDirectLink);
-  $("dlToggle")?.addEventListener("click", e => {
-    const t = e.currentTarget; const on = t.getAttribute("aria-checked") !== "true"; t.setAttribute("aria-checked", on ? "true" : "false"); if (!on) $("dlSaveBtn")?.click();
+function initDirectLinkHandlers() {
+  const tog = $("dlToggle");
+  const sel = $("dlTarget");
+  const btn = $("dlSaveBtn");
+  if (!tog || !btn) return;
+
+  sel?.addEventListener("focus", avFillDirectLink);
+
+  tog.addEventListener("change", () => {
+    if (!tog.checked) {
+      btn.click(); // Auto-save agad kapag in-OFF
+    }
   });
-  $("dlSaveBtn")?.addEventListener("click", async () => {
-    const btn = $("dlSaveBtn"), st = $("dlStatus"), sel = $("dlTarget");
-    const enabled = $("dlToggle").getAttribute("aria-checked") === "true";
-    let url = sel.value;
+
+  btn.addEventListener("click", async () => {
+    const st = $("dlStatus");
+    const enabled = tog.checked;
+    let url = sel?.value || "";
     if (url && !/^https?:\/\//i.test(url)) url = "https://" + url;
-    if (enabled && !url) { notify("Choose a link first.", "error"); return; }
-    btn.disabled = true; st.textContent = "Saving…";
+    if (enabled && !url) {
+      notify("Choose a link first.", "error");
+      tog.checked = false;
+      return;
+    }
+    btn.disabled = true;
+    st.textContent = "Saving…";
     try {
       const { data: { user } } = await client.auth.getUser();
       if (!user) throw new Error("Please log in again.");
       const { data: row, error: rErr } = await client.from("profiles").select("profile_design").eq("id", user.id).maybeSingle();
       if (rErr) throw rErr;
-      const direct_link = { enabled, url, name: sel.selectedOptions[0]?.text || "" };
-      const { error } = await client.from("profiles").update({ profile_design: { ...(row?.profile_design || {}), direct_link } }).eq("id", user.id);
+      const direct_link = { enabled, url, name: sel?.selectedOptions?.[0]?.text || "" };
+      const { error } = await client.from("profiles").update({
+        profile_design: { ...(row?.profile_design || {}), direct_link }
+      }).eq("id", user.id);
       if (error) throw error;
       avDirectLinkSaved = direct_link;
       st.textContent = enabled ? "Direct-to-Link is ON." : "Direct-to-Link is OFF.";
-      notify(enabled ? "Visitors will now go straight to your link." : "Visitors will see your full profile.", "success");
-    } catch (err) { st.textContent = ""; notify(err.message || "Could not save.", "error"); }
-    finally { btn.disabled = false; }
+      notify(enabled ? "Visitors will now go straight to your link." : "Visitors will now see your full profile.", "success");
+    } catch (err) {
+      st.textContent = "Save failed: " + (err.message || err);
+      notify("Failed to save Direct-to-Link.", "error");
+    } finally {
+      btn.disabled = false;
+    }
   });
-});
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initDirectLinkHandlers);
+} else {
+  initDirectLinkHandlers();
+}
 
 function addCustomLink(name = "", url = "", focus = false) {
   const editor = $("customLinksEditor");
